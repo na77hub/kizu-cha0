@@ -14,7 +14,7 @@ function describePreference({ mode, keywords }) {
 }
 
 // 通知の受け方の設定画面。「現在の設定」には、サーバに保存された内容だけを表示する。
-export function startPreferences(socket) {
+export function startPreferences(socket, { onSaved }) {
   const fields = document.querySelector("#preferences-fields");
   const saved = document.querySelector("#preferences-saved");
   const status = document.querySelector("#preferences-status");
@@ -24,6 +24,7 @@ export function startPreferences(socket) {
   const saveButton = document.querySelector("#preferences-save");
   const modeInputs = [...document.querySelectorAll('input[name="notification-mode"]')];
 
+  let savedPreference = null;
   let draftKeywords = [];
   let isDirty = false;
 
@@ -51,8 +52,10 @@ export function startPreferences(socket) {
     status.textContent = "変更はまだ保存されていません。";
   }
 
-  function showSaved(preference) {
-    saved.textContent = `現在の設定: ${describePreference(preference)}`;
+  function showSaved({ mode, keywords }) {
+    savedPreference = { mode, keywords };
+    saved.textContent = `現在の設定: ${describePreference(savedPreference)}`;
+    onSaved(savedPreference);
   }
 
   function loadDraft(preference) {
@@ -118,4 +121,14 @@ export function startPreferences(socket) {
       fields.disabled = false;
     }
   });
+
+  return {
+    hasUnsavedChanges: () => isDirty || input.value.trim() !== "",
+    // 未保存の変更を捨てて、保存されている内容に戻す。
+    discardChanges() {
+      input.value = "";
+      status.textContent = "";
+      if (savedPreference) loadDraft(savedPreference);
+    },
+  };
 }

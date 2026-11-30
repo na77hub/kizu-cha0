@@ -2,117 +2,95 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="theme-color" content="#ffffff" />
     <title>kizu-cha0</title>
     <link rel="manifest" href="manifest.webmanifest" />
-    <style>
-      body {
-        font-family: sans-serif;
-        max-width: 40rem;
-        margin: 0 auto;
-        padding: 0 1rem;
-      }
-      #preferences-push-hint,
-      #preferences-status {
-        font-size: 0.85rem;
-        color: #b00020;
-      }
-      #preferences-status {
-        min-height: 1.2rem;
-      }
-      #preferences-fields label {
-        margin-right: 1rem;
-      }
-      #keyword-list {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        list-style: none;
-        padding: 0;
-      }
-      #chat-messages {
-        list-style: none;
-        padding: 0;
-        height: 50vh;
-        overflow-y: auto;
-        border: 1px solid #ccc;
-      }
-      #chat-messages li {
-        padding: 0.25rem 0.5rem;
-      }
-      #chat-messages li.mine {
-        background: #eef6ff;
-      }
-      .chat-meta {
-        font-size: 0.8rem;
-        color: #666;
-      }
-      .chat-name {
-        font-weight: bold;
-      }
-      .chat-body {
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
-      }
-      #chat-form {
-        display: flex;
-        gap: 0.5rem;
-        margin-top: 0.5rem;
-      }
-      #chat-body {
-        flex: 1;
-      }
-      #chat-status {
-        min-height: 1.2rem;
-        font-size: 0.85rem;
-        color: #b00020;
-      }
-    </style>
+    <link rel="apple-touch-icon" href="/image/favicon-192x192.png" />
+    <link rel="stylesheet" href="style.css" />
     <script type="module" src="main.js"></script>
   </head>
   <body>
-    <h1>kizu-cha ZERO</h1>
-    <div id="room-label"></div>
-    <div id="push-status"></div>
-    <button id="subscribe-button">購読</button>
-    <button id="unsubscribe-button">購読解除</button>
+    <div id="app">
+      <header class="app-header">
+        <h1 id="room-label">kizu-cha</h1>
+        <button id="settings-open" type="button">設定</button>
+      </header>
 
-    <h2>通知の受け方</h2>
-    <p id="preferences-push-hint" hidden>通知を受けるには購読が必要です。</p>
-    <div id="preferences-saved">読み込み中...</div>
-    <fieldset id="preferences-fields" disabled>
-      <label><input type="radio" name="notification-mode" value="all" checked /> すべて通知</label>
-      <label><input type="radio" name="notification-mode" value="keywords" /> キーワードのみ</label>
-      <ul id="keyword-list"></ul>
-      <form id="keyword-form">
-        <input
-          id="keyword-input"
-          type="text"
-          maxlength="30"
-          placeholder="キーワード"
-          autocomplete="off"
-        />
-        <button type="submit">追加</button>
-      </form>
-      <p class="chat-meta">部分一致のため、「AI」は「mail」にも一致します。</p>
-      <button id="preferences-save" type="button">保存</button>
-    </fieldset>
-    <div id="preferences-status" role="status"></div>
+      <main class="chat">
+        <ul id="chat-messages"></ul>
+        <button id="chat-jump" type="button" hidden></button>
+      </main>
 
-    <h2>チャット</h2>
-    <ul id="chat-messages"></ul>
-    <div id="chat-status"></div>
-    <form id="chat-form">
-      <input id="chat-name" type="text" maxlength="20" placeholder="表示名" size="10" required />
-      <input
-        id="chat-body"
-        type="text"
-        maxlength="500"
-        placeholder="メッセージ"
-        autocomplete="off"
-        required
-      />
-      <button id="chat-send" type="submit">送信</button>
-    </form>
+      <footer class="composer">
+        <div id="chat-status" role="status"></div>
+        <form id="chat-form">
+          <textarea id="chat-body" rows="1" maxlength="500" aria-label="メッセージ"></textarea>
+          <button id="chat-send" type="submit">送信</button>
+        </form>
+      </footer>
+    </div>
+
+    <dialog id="settings-dialog" aria-labelledby="settings-title">
+      <div class="settings-header">
+        <h2 id="settings-title">設定</h2>
+        <button id="settings-close" type="button">閉じる</button>
+      </div>
+
+      <div class="settings-content">
+        <section>
+          <label class="field-label" for="chat-name">表示名</label>
+          <input id="chat-name" type="text" maxlength="20" autocomplete="nickname" />
+        </section>
+
+        <section>
+          <h3>この端末への通知</h3>
+          <div class="push-row">
+            <span id="push-status" role="status">確認中...</span>
+            <button id="push-toggle" type="button" hidden></button>
+          </div>
+          <p id="push-hint" class="warning" hidden></p>
+        </section>
+
+        <section>
+          <h3>通知の受け方</h3>
+          <div id="preferences-saved">読み込み中...</div>
+          <fieldset id="preferences-fields" disabled>
+            <label class="choice">
+              <input type="radio" name="notification-mode" value="all" checked /> すべて通知
+            </label>
+            <label class="choice">
+              <input type="radio" name="notification-mode" value="keywords" /> キーワードのみ
+            </label>
+            <ul id="keyword-list"></ul>
+            <form id="keyword-form">
+              <input
+                id="keyword-input"
+                type="text"
+                maxlength="30"
+                placeholder="キーワード"
+                autocomplete="off"
+                enterkeyhint="done"
+              />
+              <button type="submit">追加</button>
+            </form>
+            <ul class="note">
+              <li>文の一部が一致すれば通知します（「AI」は「mail」にも一致します）。</li>
+              <li>
+                英字の大文字と小文字、全角と半角は区別しません（「ai」「AI」「ＡＩ」は同じです）。
+              </li>
+              <li>
+                ひらがな、カタカナ、漢字は区別します（「しめきり」は「締切」に一致しません）。
+              </li>
+            </ul>
+            <button id="preferences-save" type="button" class="primary">保存</button>
+          </fieldset>
+          <div id="preferences-status" role="status"></div>
+        </section>
+      </div>
+    </dialog>
   </body>
 </html>

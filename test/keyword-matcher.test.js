@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findMatchedKeywords } from "../server/keyword-matcher.js";
+import { findMatchedKeywords } from "../shared/keyword-matcher.js";
 
 test("findMatchedKeywords: 部分一致し、登録順に返す", () => {
   assert.deepEqual(findMatchedKeywords(["締切", "休講", "雨"], "休講と締切変更"), ["締切", "休講"]);

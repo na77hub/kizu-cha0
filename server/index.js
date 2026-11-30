@@ -1,7 +1,5 @@
 // server/index.js
 import fs from "node:fs";
-import http from "node:http";
-import https from "node:https";
 import qrcode from "qrcode";
 import { config } from "./config.js";
 import { createMessageStore } from "./messages.js";
@@ -13,6 +11,7 @@ import { createRateLimiter } from "./rate-limiter.js";
 import { createApp } from "./routes.js";
 import { attachSocketServer } from "./socket.js";
 import { createSubscriptionStore } from "./subscriptions.js";
+import { createWebServer } from "./web-server.js";
 
 fs.mkdirSync(config.dirs.database, { recursive: true });
 
@@ -28,16 +27,7 @@ const pushService = createPushService({
 });
 
 const app = createApp(config);
-const httpServer =
-  config.protocol === "https"
-    ? https.createServer(
-        {
-          key: fs.readFileSync(config.files.sslKey),
-          cert: fs.readFileSync(config.files.sslCert),
-        },
-        app,
-      )
-    : http.createServer(app);
+const httpServer = createWebServer(config, app);
 
 attachSocketServer(httpServer, {
   subscriptionStore,
@@ -55,9 +45,12 @@ httpServer.listen(config.port, () => {
     url: `${config.protocol}://${address}:${config.port}/`,
   }));
   urls.forEach(({ name, url }) => console.log(`${name}:`, url));
+  console.log(`protocol: ${config.protocol}, port: ${config.port}`);
+  if (config.publicUrl) console.log("public URL:", config.publicUrl);
 
-  if (urls.length > 0) {
-    qrcode.toFile(config.files.accessQrCode, urls[0].url, { width: 256 }, (error) => {
+  const accessUrl = config.publicUrl ?? urls[0]?.url;
+  if (accessUrl) {
+    qrcode.toFile(config.files.accessQrCode, accessUrl, { width: 256 }, (error) => {
       if (error) throw error;
       console.log("Saved the 2D code:", config.files.accessQrCode);
     });

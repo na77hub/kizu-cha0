@@ -1,12 +1,12 @@
 # kizu-cha0 仕様書
 
-コードを読み取って整理したもの。全章が実装済みの仕様。チャット機能の詳細は11章、実装時の補足は11.12 にまとめた。
+コードを読み取って整理したもの。全章が実装済みの仕様。チャット機能の詳細は11章、実装時の補足は11.12 にまとめた。キーワード通知は12章、画面構成と HTTPS 対応は13章。
 
 ## 1. 概要
 
 kizu-cha0 は、Web Push を使って「ルーム」に参加している端末へ通知を送る Web アプリ。
 
-- 参加者はルームの URL（`/kc/<roomId>/`）を開き、「購読」ボタンで Web Push を有効にする。
+- 参加者はルームの URL（`/kc/<roomId>/`）を開き、設定画面で通知をオンにして Web Push を有効にする。
 - ルーム内でチャットができ、投稿すると同じルームの購読端末（投稿者自身の端末を除く）に通知が届く。通知は、すべての投稿か、登録したキーワードを含む投稿だけかを選べる（12章）。
 - ブラウザを閉じていても、Service Worker が通知を表示する。
 - ログイン機能はなく、ルーム名を知っていれば誰でも参加・送信できる。
@@ -44,13 +44,14 @@ kizu-cha0 は、Web Push を使って「ルーム」に参加している端末�
 | `server/message-format.js` | メッセージの公開形式・通知ペイロードの生成 |
 | `server/sender-id.js` | `clientId` から公開用 `senderId` を作る |
 | `server/preferences.js` | 通知設定の検証と保存（nedb） |
-| `server/keyword-matcher.js` | キーワードの正規化と一致判定 |
 | `server/rate-limiter.js` | 連投制限 |
 | `server/handlers/` | Socket.IO のイベントハンドラ（`push.js`、`chat.js`、`preferences.js`） |
 | `server/validators.js` | 入力検証（`isValidRoomId` など） |
 | `server/proxy.js` | プロキシの使用状況の表示 |
+| `server/web-server.js` | HTTP / HTTPS サーバの生成 |
+| `shared/keyword-matcher.js` | キーワードの一致判定（サーバとクライアントで共用） |
 | `server/network.js` | ローカル IP アドレスの取得 |
-| `src/` | クライアントのソース（`index.html`, `main.js`, `push.js`, `socket.js`, `room.js`, `client-id.js`, `chat.js`, `preferences.js`, `service-worker.js`） |
+| `src/` | クライアントのソース（`index.html`, `main.js`, `push.js`, `socket.js`, `room.js`, `client-id.js`, `chat.js`, `preferences.js`, `settings.js`, `profile.js`, `viewport.js`, `style.css`, `service-worker.js`） |
 | `test/` | テスト |
 | `public/` | Vite のビルド出力（git 管理外）。`/kc/:roomId/` で配信 |
 | `root/` | サイトルート `/` で配信する静的ファイル（ルーム一覧ページ、起動時生成の QR コード `2Dcode.png`） |
@@ -65,6 +66,8 @@ kizu-cha0 は、Web Push を使って「ルーム」に参加している端末�
 | 項目 | 既定値 | 意味 |
 |---|---|---|
 | `protocol` | `"http"`（環境変数 `PROTOCOL`） | `"https"` で HTTPS 起動。このときだけ SSL ファイルを読む |
+| `files.sslKey` / `files.sslCert` | `ssl_cert/server.key` / `server.crt`（環境変数 `SSL_KEY_FILE` / `SSL_CERT_FILE`） | 相対パスはアプリのディレクトリ基準 |
+| `publicUrl` | なし（環境変数 `PUBLIC_URL`） | 利用者がアクセスする URL。起動ログと QR コードに使う |
 | `port` | `50091`（環境変数 `PORT`） | サーバのポート |
 | `siteBasePath` | `/` | 静的サイトのルートパス |
 | `roomBasePath` | `/kc/` | ルームのルートパス |
@@ -77,6 +80,7 @@ kizu-cha0 は、Web Push を使って「ルーム」に参加している端末�
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | サーバ側 VAPID 鍵 |
 | `VITE_VAPID_PUBLIC_KEY` | クライアントに埋め込む公開鍵（ビルド時に反映） |
 | `PROTOCOL` / `PORT` | 任意。プロトコルとポートの上書き |
+| `SSL_KEY_FILE` / `SSL_CERT_FILE` / `PUBLIC_URL` | 任意。13.5 を参照 |
 | `http_proxy` | 設定されていれば Web Push 送信時にプロキシ経由（小文字のみ。`HTTP_PROXY` / `https_proxy` / `HTTPS_PROXY` は使わない）。起動時のログに使用の有無を表示し（認証情報は伏せる）、送信結果のログには `WebPush(proxy)` / `WebPush(direct)` を付ける |
 
 ## 5. HTTP ルーティング（`server/routes.js`）
@@ -90,30 +94,26 @@ kizu-cha0 は、Web Push を使って「ルーム」に参加している端末�
 | `GET /kc/:roomId/*` | `public/` 配下の静的ファイル（JS、`service-worker.js` など）。無ければ 404 |
 
 - ルーム名の検証（`/kc/:roomId` 全体）: 空文字、および `\ / : * ? " < > | .` を含む場合は 400。
-- 起動時に最初の IPv4 アドレスの URL を QR コード化し、`root/2Dcode.png` に保存する。
+- 起動時に `PUBLIC_URL`（なければ最初の IPv4 アドレスの URL）を QR コード化し、`root/2Dcode.png` に保存する。
 
 ## 6. クライアント仕様
 
 ### 6.1 画面（`src/index.html`）
 
-- タイトル「kizu-cha ZERO」
-- `Room:<roomId>` 表示（URL の `/kc/` の次のセグメントから取得）
-- `Web Push:true/false` 表示（購読状態）
-- ボタン: 「購読」「購読解除」
-- チャット欄（メッセージ一覧、表示名・本文の入力欄、送信ボタン。11.6）
+3段構成のチャット画面と、設定画面（`<dialog>`）。詳細は13章。
 
 ### 6.2 動作
 
-1. 読み込み時に `roomId` を取得し、`clientId` を決める。`clientId` は `localStorage`（キー `kizu-cha-client-id`）に保存した端末ごとの UUID。Socket.IO に `query: {roomId, clientId}` つきで接続し、購読状態を表示する。
+1. 読み込み時に `roomId` を取得し、`clientId` を決める。`clientId` は `localStorage`（キー `kizu-cha-client-id`）に保存した端末ごとの UUID。Socket.IO に `query: {roomId, clientId}` つきで接続し、通知の状態を表示する。
 2. **購読**（`push.js` の `enablePush`）: Service Worker（`./service-worker.js`）を登録して `ready` を待つ → 既存購読がなければ `VITE_VAPID_PUBLIC_KEY` で `pushManager.subscribe`（`userVisibleOnly: true`）→ `push:subscribe` をサーバへ送る。
 3. **購読解除**（`disablePush`）: ブラウザ側で `unsubscribe()` し、成功したら `push:unsubscribe` をサーバへ送る。Service Worker 自体の登録は残す。
 4. **チャット**: `chat:post` で投稿し、`chat:message` / `chat:history` で受信する。通知の受け方は `preferences:update` で保存する（12章）。
-5. ボタン操作のたびに購読状態表示を更新する。
+5. 設定画面を開いたときと、通知のオン/オフを操作したときに、通知の状態表示を更新する。
 6. サーバへのイベントは確認応答（ack）つきで送り、`{ok: false}` のときは警告をログに出す。
 
 ### 6.3 Service Worker（`src/service-worker.js`）
 
-`push` イベントでペイロード（JSON `{title, body, url}`。JSON でない・空でも可）を読み、通知を表示する。アイコンとバッジは `/image/favicon-128x128.png`。通知クリックで `url` のページを開く（開いていれば前面に出す）。
+`push` イベントでペイロード（JSON `{title, body, url}`。JSON でない・空でも可）を読み、通知を表示する。アイコンとバッジは `/image/favicon-128x128.png`。通知クリックで `url` のページを開く（そのルームの画面を開いていれば前面に出す。URL の前方一致で探すため、`/kc/<roomId>/index.html` も対象）。
 
 ## 7. Socket.IO イベント仕様
 
@@ -164,14 +164,14 @@ nedb（`database/subscriptions.db`）の 1 ドキュメント = 1 端末 × 1 �
 
 1. **認証・認可なし**: ルーム名を知っていれば誰でも購読・送信できる。方針は 11.8 のとおり（当面は認証なし）。`clientId` は自己申告で、なりすませる。
 2. **スコープ**: Service Worker は `/kc/<roomId>/` スコープで登録され、manifest もルーム単位。同一端末で複数ルームを使うと、ルームごとに別の購読（endpoint）ができる。
-3. **HTTPS**: 既定は `http`（localhost 用）。Web Push はスマホ等の実機では HTTPS が必要。`ssl_cert/server.key` が git に含まれている。
+3. **HTTPS**: 既定は `http`（localhost 用）。Web Push はスマホ等の実機では HTTPS が必要（設定は13.5）。`ssl_cert/server.key` が git に含まれている。
 4. **`root/index.html`** のルーム一覧は `tmp` のみ固定。ルームの作成・一覧機能はない。
 5. **ルームの乱造（チャット機能のリスク）**: 11.10 を参照。
 6. **旧データ**: 旧版の `database/subscriptionDB.db` と、旧名の Service Worker（`sw_kizu-cha.js`）の登録は引き継がない。端末側で再購読が必要。
 
 ## 11. チャット機能の仕様（実装済み）
 
-> 前面表示の端末を通知から除く仕組みは、12章の実装で廃止した。
+> 前面表示の端末を通知から除く仕組みは、12章の実装で廃止した。画面（11.6）は13章の内容に置き換えた。
 
 ### 11.1 目的と範囲
 
@@ -305,6 +305,8 @@ test/
 
 ## 12. キーワード通知の仕様（実装済み）
 
+> 画面の構成と操作は13章で変更した。一致判定のコードは `shared/keyword-matcher.js` に移した。
+
 ### 12.1 目的と基本の動き
 
 利用者は、通知の受け方を2つから選ぶ。
@@ -340,7 +342,7 @@ test/
 - ログインがないため、同じ人でもブラウザや端末ごとに別の設定になる。
 - キーワードは他の利用者に送らない。
 
-### 12.4 一致の判定（`server/keyword-matcher.js`）
+### 12.4 一致の判定（`shared/keyword-matcher.js`）
 
 - 部分一致。複数のキーワードは、どれか1つを含めば一致（OR）。
 - 本文とキーワードを NFKC で正規化してから小文字にする（全角・半角、大文字・小文字を区別しない）。
@@ -398,7 +400,6 @@ test/
 ```
 server/
   preferences.js          通知設定の保存
-  keyword-matcher.js      正規化と一致判定（純粋な関数）
   handlers/preferences.js preferences:update と、接続時の送信
   recipients.js           キーワードの条件を追加
 src/
@@ -419,3 +420,68 @@ test/
 8. `keywords` モードで0個の保存や、上限を超える入力は拒否され、サーバは落ちない。
 9. 別のルームの設定は影響しない。他の利用者にキーワードは見えない。
 10. チャット画面には、設定にかかわらずすべての投稿が表示される。
+
+## 13. 画面構成と HTTPS 対応（実装済み）
+
+スマートフォンで使いやすいことを基準にする。追加のライブラリは使わない。
+
+### 13.1 チャット画面
+
+画面全体を3段にし、スクロールするのはメッセージ一覧だけにする。幅は最大 40rem で中央に置く。
+
+| 段 | 内容 |
+|---|---|
+| 上部 | ルーム名と通知ボタン。通知ボタンは状態を表示し（`🔕 通知オフ` / `🔔 すべて` / `🔔 キーワードN`。設定の受信前は `🔔 オン`）、押すと設定画面を開く |
+| 中央 | メッセージ一覧。自分の投稿は右寄せ |
+| 下部 | 本文の入力欄と送信ボタン。入力欄の案内文は「<表示名> として投稿」 |
+
+- 開いたときは最新の投稿を表示する。最下部を見ている間は新着に合わせてスクロールする。
+- 過去の投稿を読んでいる間は動かさず、「↓ 新着 N件」ボタンを表示する。自分が投稿したら最下部へ移動する。
+- 入力欄は複数行で、行数に合わせて高さが広がる（上限 8rem）。
+- Enter キー: タッチ端末（`pointer: coarse`）では改行し、送信ボタンで送る。それ以外では Enter で送信し、Shift+Enter で改行する。変換確定の Enter では送信しない。
+- 送信ボタンを押しても入力欄のフォーカスは外さない。送信に失敗した本文は残す。
+- **強調表示**: `keywords` モードのとき、自分のキーワードを含む他人の投稿に色と枠を付ける。判定は通知と同じ `shared/keyword-matcher.js` を使う。設定を保存すると表示済みの投稿にも反映する。
+- 通知を押したときに該当の投稿へ移動する機能は、今回は見送る。
+
+### 13.2 設定画面
+
+- 幅 40rem 未満は全画面、それ以上は中央の窓。
+- 表示名: 変更すると保存する。空にすると初期値に戻る。
+- この端末への通知: 状態（オン / オフ / ブラウザで拒否されています / この環境では使えません）と、オン/オフのボタン。サーバへの登録に失敗した場合は表示する。
+- 通知の受け方: 12.8 の内容。説明文に、部分一致であること、英字の大文字と小文字・全角と半角は区別しないこと、ひらがな・カタカナ・漢字は区別することを書く。
+- 通知の受け方に未保存の変更（入力欄に残った語を含む）がある状態で閉じる場合は、破棄してよいか確認する。
+
+### 13.3 スマートフォン向けの調整
+
+- 画面の高さは `100dvh` を基本に、`visualViewport` に合わせて高さと位置を調整する（`src/viewport.js`。ピンチ拡大中は追従しない）。
+- 入力欄の文字は16px以上、ボタンと入力欄の高さは44px以上。
+- `viewport-fit=cover` と `env(safe-area-inset-*)` で、ノッチやホームバーを避ける。
+
+### 13.4 通知を使えない場合の案内
+
+| 状況 | 案内 |
+|---|---|
+| HTTPS でも localhost でもない | HTTPS で開く |
+| iPhone / iPad で、ホーム画面から開いていない | ホーム画面に追加して、そのアイコンから開く。表示名と通知の受け方は改めて設定する |
+| 通知が拒否されている | ブラウザの設定で許可する |
+| その他の非対応 | ブラウザが対応していない |
+
+`crypto.randomUUID` が使えない環境（HTTP で LAN のアドレスを開いた場合など）では、`crypto.getRandomValues` で UUID v4 を作る。
+
+### 13.5 HTTPS 対応
+
+次のどちらの構成にも対応する。どちらも、**ドメインのルート（`/`）で公開する**ことを前提とする（`/image/`、`/kc/`、Socket.IO のパスが絶対パスのため、サブパスでの公開には対応していない）。
+
+**A. Node.js が直接 HTTPS で待ち受ける**
+
+- `.env` に `PROTOCOL=https`、`SSL_KEY_FILE`（秘密鍵）、`SSL_CERT_FILE`（中間証明書を含む証明書）、`PUBLIC_URL` を設定する。
+- ファイルが読めない場合は、指定方法を示すエラーで起動を中止する。
+- 証明書を更新したら、サーバを再起動する。
+
+**B. リバースプロキシで TLS を終端する**
+
+- アプリは `PROTOCOL=http` のまま動かし、`PUBLIC_URL` に公開 URL を設定する。
+- プロキシは WebSocket の中継（`Upgrade` / `Connection` ヘッダ）を設定する。
+- アプリのポートは、外部から直接接続できないようにファイアウォールなどで制限する。
+- 連投制限のキーの接続元 IP はプロキシの IP になる（`clientId` と組み合わせるため、利用者ごとの区別は保たれる）。
+

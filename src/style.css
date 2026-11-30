@@ -1,0 +1,311 @@
+/* src/style.css */
+:root {
+  --border: #d5d5d5;
+  --accent: #1a66c9;
+  --muted: #666;
+  --warning: #b00020;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: sans-serif;
+  background: #fff;
+  color: #222;
+}
+
+/* 入力欄は 16px 以上にする（小さいと iPhone で入力時に拡大される） */
+button,
+input,
+textarea {
+  font: inherit;
+  font-size: 16px;
+}
+
+button {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #f6f6f6;
+  color: inherit;
+  cursor: pointer;
+}
+
+button.primary,
+#chat-send {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+input[type="text"],
+textarea {
+  min-height: 44px;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+/* ---- 3段構成（ヘッダー / 一覧 / 入力欄） ---- */
+/* --app-height と --app-top は、キーボード表示に合わせて viewport.js が設定する */
+#app {
+  position: fixed;
+  top: var(--app-top, 0px);
+  left: 0;
+  right: 0;
+  height: var(--app-height, 100dvh);
+  display: flex;
+  flex-direction: column;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: calc(0.4rem + env(safe-area-inset-top)) calc(0.75rem + env(safe-area-inset-right)) 0.4rem
+    calc(0.75rem + env(safe-area-inset-left));
+  border-bottom: 1px solid var(--border);
+}
+
+#room-label {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#settings-open {
+  flex-shrink: 0;
+}
+
+.chat {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+#chat-messages {
+  height: 100%;
+  margin: 0;
+  padding: 0.5rem calc(0.75rem + env(safe-area-inset-right)) 0.5rem
+    calc(0.75rem + env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+#chat-messages li {
+  flex-shrink: 0;
+  align-self: flex-start;
+  max-width: 85%;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+#chat-messages li.mine {
+  align-self: flex-end;
+  border-color: #cfe0f7;
+  background: #eef6ff;
+}
+
+/* 自分のキーワードを含む投稿 */
+#chat-messages li.matched {
+  border: 2px solid #d98e00;
+  background: #fff6dc;
+}
+
+.chat-meta {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.chat-name {
+  font-weight: bold;
+}
+
+.chat-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#chat-jump {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+  white-space: nowrap;
+}
+
+.composer {
+  padding: 0.4rem calc(0.75rem + env(safe-area-inset-right))
+    calc(0.4rem + env(safe-area-inset-bottom)) calc(0.75rem + env(safe-area-inset-left));
+  border-top: 1px solid var(--border);
+}
+
+#chat-status {
+  font-size: 0.85rem;
+  color: var(--warning);
+}
+
+#chat-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+#chat-body {
+  flex: 1;
+  min-width: 0;
+  max-height: 8rem;
+  line-height: 1.4;
+  resize: none;
+}
+
+/* ---- 設定画面（スマートフォンは全画面、広い画面は中央の窓） ---- */
+#settings-dialog {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (min-width: 40rem) {
+  #settings-dialog {
+    width: 30rem;
+    height: fit-content;
+    max-height: 90dvh;
+    margin: auto;
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgb(0 0 0 / 30%);
+  }
+}
+
+#settings-dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.settings-header {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(0.4rem + env(safe-area-inset-top)) 0.75rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+  background: #fff;
+}
+
+.settings-header h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.settings-content {
+  padding: 0 0.75rem calc(1rem + env(safe-area-inset-bottom));
+}
+
+.settings-content h3,
+.field-label {
+  display: block;
+  margin: 1.2rem 0 0.4rem;
+  font-size: 1rem;
+  font-weight: bold;
+}
+
+#chat-name {
+  width: 100%;
+}
+
+.push-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.warning,
+#preferences-status {
+  font-size: 0.9rem;
+  color: var(--warning);
+}
+
+#preferences-status {
+  min-height: 1.3rem;
+}
+
+#preferences-fields {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+
+#keyword-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+#keyword-list button {
+  overflow-wrap: anywhere;
+}
+
+#keyword-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+#keyword-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.note {
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+#preferences-save {
+  width: 100%;
+}
