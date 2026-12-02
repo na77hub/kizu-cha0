@@ -34,4 +34,35 @@ npm run format  # Prettier
 起動時のログの `WebPush proxy:` の行で、使用の有無を確認できる。
 
 起動後、`http://localhost:50091/` を開き、ルームのリンク（`/kc/<room>/`）から参加する。
-スマートフォンなどの実機で Web Push を使うには HTTPS が必要（`.env` に `PROTOCOL=https` を追加する）。
+スマートフォンなどの実機で Web Push を使うには HTTPS が必要。
+
+# HTTPS で動かす
+
+ドメインのルート(`https://ホスト名/`)で公開する(サブパスには対応していない)。
+サーバ上でも `.env` を用意して `npm run build-client` を実行する(公開鍵はビルド時に埋め込まれる)。
+
+## A. Node.js が直接 HTTPS で待ち受ける
+
+`.env` に追加する。
+
+    PROTOCOL=https
+    SSL_KEY_FILE=/path/to/privkey.pem
+    SSL_CERT_FILE=/path/to/fullchain.pem
+    PUBLIC_URL=https://www.example.com:50091/
+
+## B. リバースプロキシの後ろで動かす
+
+アプリは HTTP のまま動かし、`.env` に `PUBLIC_URL=https://www.example.com/` を追加する。
+プロキシでは WebSocket の中継が必要。nginx の例:
+
+    location / {
+        proxy_pass http://127.0.0.1:50091;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+    }
+
+50091 番ポートは、外部から直接接続できないように制限する。
+
+iPhone / iPad で通知を使うには、共有メニューの「ホーム画面に追加」をして、そのアイコンから開く。

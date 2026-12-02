@@ -30,7 +30,8 @@ self.addEventListener("notificationclick", (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
-        if (client.url === url && "focus" in client) {
+        // ホーム画面から開くと /kc/<roomId>/index.html になるため、ルーム単位で探す
+        if (client.url.startsWith(url) && "focus" in client) {
           return client.focus();
         }
       }

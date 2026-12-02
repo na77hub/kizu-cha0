@@ -1,5 +1,5 @@
 // server/recipients.js
-import { findMatchedKeywords } from "./keyword-matcher.js";
+import { findMatchedKeywords } from "../shared/keyword-matcher.js";
 
 // 通知の宛先を決める。宛先指定などは、ここに条件を足して実現する。
 //   subscriptions: そのルームの購読

@@ -2,7 +2,7 @@
 import crypto from "node:crypto";
 import path from "node:path";
 import nedb from "@seald-io/nedb";
-import { normalizeForMatch } from "./keyword-matcher.js";
+import { normalizeForMatch } from "../shared/keyword-matcher.js";
 import { normalizeText } from "./validators.js";
 
 export const NOTIFICATION_MODES = ["all", "keywords"];
