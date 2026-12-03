@@ -32,8 +32,8 @@ export const config = {
   },
   files: {
     favicon: path.join(appRootDir, "image", "favicon-192x192.png"),
-    sslKey: resolveFile(process.env.SSL_KEY_FILE, path.join(sslDir, "server.key")),
-    sslCert: resolveFile(process.env.SSL_CERT_FILE, path.join(sslDir, "server.crt")),
+    sslKey: resolveFile(process.env.TLS_KEY_FILE, path.join(sslDir, "server.key")),
+    sslCert: resolveFile(process.env.TLS_CERT_FILE, path.join(sslDir, "server.crt")),
     accessQrCode: path.join(appRootDir, "root", "2Dcode.png"),
   },
 };

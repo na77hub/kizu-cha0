@@ -49,6 +49,7 @@ kizu-cha0 は、Web Push を使って「ルーム」に参加している端末�
 | `server/validators.js` | 入力検証（`isValidRoomId` など） |
 | `server/proxy.js` | プロキシの使用状況の表示 |
 | `server/web-server.js` | HTTP / HTTPS サーバの生成 |
+| `server/tls-env.js` | 証明書指定の旧環境変数名の警告 |
 | `shared/keyword-matcher.js` | キーワードの一致判定（サーバとクライアントで共用） |
 | `server/network.js` | ローカル IP アドレスの取得 |
 | `src/` | クライアントのソース（`index.html`, `main.js`, `push.js`, `socket.js`, `room.js`, `client-id.js`, `chat.js`, `preferences.js`, `settings.js`, `profile.js`, `viewport.js`, `style.css`, `service-worker.js`） |
@@ -66,7 +67,7 @@ kizu-cha0 は、Web Push を使って「ルーム」に参加している端末�
 | 項目 | 既定値 | 意味 |
 |---|---|---|
 | `protocol` | `"http"`（環境変数 `PROTOCOL`） | `"https"` で HTTPS 起動。このときだけ SSL ファイルを読む |
-| `files.sslKey` / `files.sslCert` | `ssl_cert/server.key` / `server.crt`（環境変数 `SSL_KEY_FILE` / `SSL_CERT_FILE`） | 相対パスはアプリのディレクトリ基準 |
+| `files.sslKey` / `files.sslCert` | `ssl_cert/server.key` / `server.crt`（環境変数 `TLS_KEY_FILE` / `TLS_CERT_FILE`） | 相対パスはアプリのディレクトリ基準 |
 | `publicUrl` | なし（環境変数 `PUBLIC_URL`） | 利用者がアクセスする URL。起動ログと QR コードに使う |
 | `port` | `50091`（環境変数 `PORT`） | サーバのポート |
 | `siteBasePath` | `/` | 静的サイトのルートパス |
@@ -80,7 +81,7 @@ kizu-cha0 は、Web Push を使って「ルーム」に参加している端末�
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | サーバ側 VAPID 鍵 |
 | `VITE_VAPID_PUBLIC_KEY` | クライアントに埋め込む公開鍵（ビルド時に反映） |
 | `PROTOCOL` / `PORT` | 任意。プロトコルとポートの上書き |
-| `SSL_KEY_FILE` / `SSL_CERT_FILE` / `PUBLIC_URL` | 任意。13.5 を参照 |
+| `TLS_KEY_FILE` / `TLS_CERT_FILE` / `PUBLIC_URL` | 任意。13.5 を参照 |
 | `http_proxy` | 設定されていれば Web Push 送信時にプロキシ経由（小文字のみ。`HTTP_PROXY` / `https_proxy` / `HTTPS_PROXY` は使わない）。起動時のログに使用の有無を表示し（認証情報は伏せる）、送信結果のログには `WebPush(proxy)` / `WebPush(direct)` を付ける |
 
 ## 5. HTTP ルーティング（`server/routes.js`）
@@ -474,8 +475,10 @@ test/
 
 **A. Node.js が直接 HTTPS で待ち受ける**
 
-- `.env` に `PROTOCOL=https`、`SSL_KEY_FILE`（秘密鍵）、`SSL_CERT_FILE`（中間証明書を含む証明書）、`PUBLIC_URL` を設定する。
+- `.env` に `PROTOCOL=https`、`TLS_KEY_FILE`（秘密鍵）、`TLS_CERT_FILE`（中間証明書を含む証明書）、`PUBLIC_URL` を設定する。
 - ファイルが読めない場合は、指定方法を示すエラーで起動を中止する。
+- `SSL_CERT_FILE` は使わない。Node.js（OpenSSL）が信頼する認証局の指定にもなるため、サーバ証明書を指定すると、Web Push の送信が `unable to get local issuer certificate` で失敗する構成がある。旧名の `SSL_CERT_FILE` / `SSL_KEY_FILE` が設定されていれば、起動時に警告する。
+- 通信を検査するプロキシがある場合は、その認証局の証明書を起動環境の `NODE_EXTRA_CA_CERTS` で指定する（`.env` では効かない）。証明書の検証は無効にしない。
 - 証明書を更新したら、サーバを再起動する。
 
 **B. リバースプロキシで TLS を終端する**

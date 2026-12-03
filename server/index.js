@@ -11,6 +11,7 @@ import { createRateLimiter } from "./rate-limiter.js";
 import { createApp } from "./routes.js";
 import { attachSocketServer } from "./socket.js";
 import { createSubscriptionStore } from "./subscriptions.js";
+import { describeTlsEnv } from "./tls-env.js";
 import { createWebServer } from "./web-server.js";
 
 fs.mkdirSync(config.dirs.database, { recursive: true });
@@ -40,6 +41,7 @@ attachSocketServer(httpServer, {
 httpServer.listen(config.port, () => {
   console.log("kizu-cha server has started");
   describeProxy(process.env).forEach((line) => console.log(line));
+  describeTlsEnv(process.env).forEach((line) => console.warn(line));
   const urls = getLocalIpAddresses().map(({ name, address }) => ({
     name,
     url: `${config.protocol}://${address}:${config.port}/`,

@@ -46,9 +46,13 @@ npm run format  # Prettier
 `.env` に追加する。
 
     PROTOCOL=https
-    SSL_KEY_FILE=/path/to/privkey.pem
-    SSL_CERT_FILE=/path/to/fullchain.pem
+    TLS_KEY_FILE=/path/to/privkey.pem
+    TLS_CERT_FILE=/path/to/fullchain.pem
     PUBLIC_URL=https://www.example.com:50091/
+
+`SSL_CERT_FILE` は使わないこと。Node.js が通知の送信先を検証する認証局の指定になり、通知が `unable to get local issuer certificate` で失敗する。
+
+通信を検査するプロキシがある環境で同じエラーが出る場合は、プロキシの認証局の証明書を、起動するシェルの `NODE_EXTRA_CA_CERTS` で指定する(`.env` に書いても効かない)。
 
 ## B. リバースプロキシの後ろで動かす
 

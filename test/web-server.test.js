@@ -13,7 +13,7 @@ test("createWebServer: http では SSL ファイルを読まない", () => {
 test("createWebServer: https で SSL ファイルがなければ、指定方法を示すエラーになる", () => {
   assert.throws(
     () => createWebServer({ protocol: "https", files: missing }, () => {}),
-    /SSL_KEY_FILE/,
+    /TLS_KEY_FILE/,
   );
 });
 

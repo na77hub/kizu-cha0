@@ -22,8 +22,8 @@ export function createWebServer({ protocol, files }, app) {
   }
   return https.createServer(
     {
-      key: readSslFile(files.sslKey, "SSL_KEY_FILE"),
-      cert: readSslFile(files.sslCert, "SSL_CERT_FILE"),
+      key: readSslFile(files.sslKey, "TLS_KEY_FILE"),
+      cert: readSslFile(files.sslCert, "TLS_CERT_FILE"),
     },
     app,
   );
