@@ -49,6 +49,7 @@ kizu-cha0 は、Web Push を使って「ルーム」に参加している端末�
 | `server/validators.js` | 入力検証（`isValidRoomId` など） |
 | `server/proxy.js` | プロキシの使用状況の表示 |
 | `server/web-server.js` | HTTP / HTTPS サーバの生成 |
+| `server/client-build.js` | クライアントが未ビルド・ビルドが古い状態の検出 |
 | `server/certificate-info.js` | 使っている証明書の情報の表示 |
 | `server/tls-env.js` | 証明書指定の旧環境変数名の警告 |
 | `shared/keyword-matcher.js` | キーワードの一致判定（サーバとクライアントで共用） |
@@ -60,6 +61,11 @@ kizu-cha0 は、Web Push を使って「ルーム」に参加している端末�
 | `image/` | ファビコン・アイコン（`/image/` で配信） |
 | `ssl_cert/` | HTTPS 用の証明書・鍵 |
 | `database/` | nedb のデータ（`subscriptions.db`、`messages.db`、`preferences.db`。自動作成、git 管理外） |
+
+ビルドで作る `public/` と、サーバの起動で作る `root/2Dcode.png` は Git で管理しない。サーバは起動時に次を確認する。
+
+- `public/index.html` がなければ、`npm run build-client` を案内して起動を中止する。
+- `src/`、`shared/`、`vite.config.js` のいずれかがビルド結果より新しければ、警告を表示して起動する（更新時刻で判定する。`.env` の変更は検出しない）。
 
 ## 4. 設定
 

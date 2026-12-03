@@ -22,6 +22,10 @@ npm run build-client
 # サーバの起動
 npm start
 
+`public/`(ビルド結果)は Git に含まれない。zip で取得した場合や clone した直後は、`.env` を用意してビルドしてから起動する。
+ビルドしていないとサーバは起動せず、ソースがビルド結果より新しい場合は起動時に警告が出る。
+`.env` の `VITE_VAPID_PUBLIC_KEY` を変えた場合は、警告が出なくてもビルドし直す。
+
 # 開発・品質確認
 npm run dev     # Vite の開発サーバ
 npm test        # テスト

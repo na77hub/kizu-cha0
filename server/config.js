@@ -32,6 +32,8 @@ export const config = {
     image: path.join(appRootDir, "image"),
     database: path.join(appRootDir, "database"),
   },
+  // クライアントのビルド結果が古くないかを調べる対象
+  clientSources: ["src", "shared", "vite.config.js"].map((name) => path.join(appRootDir, name)),
   files: {
     favicon: path.join(appRootDir, "image", "favicon-192x192.png"),
     sslKey: resolveFile(process.env.TLS_KEY_FILE, path.join(sslDir, "server.key")),

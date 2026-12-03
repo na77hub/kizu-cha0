@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import qrcode from "qrcode";
 import { describeCertificate } from "./certificate-info.js";
+import { checkClientBuild } from "./client-build.js";
 import { config } from "./config.js";
 import { createMessageStore } from "./messages.js";
 import { getLocalIpAddresses } from "./network.js";
@@ -14,6 +15,17 @@ import { attachSocketServer } from "./socket.js";
 import { createSubscriptionStore } from "./subscriptions.js";
 import { describeTlsEnv } from "./tls-env.js";
 import { createWebServer } from "./web-server.js";
+
+const clientBuild = checkClientBuild({
+  clientDir: config.dirs.client,
+  sources: config.clientSources,
+});
+if (clientBuild === "missing") {
+  console.error(
+    "クライアントがビルドされていません。`npm run build-client` を実行してから起動してください。",
+  );
+  process.exit(1);
+}
 
 fs.mkdirSync(config.dirs.database, { recursive: true });
 
@@ -41,6 +53,11 @@ attachSocketServer(httpServer, {
 
 httpServer.listen(config.port, () => {
   console.log("kizu-cha server has started");
+  if (clientBuild === "stale") {
+    console.warn(
+      "注意: クライアントのビルドがソースより古いようです。`npm run build-client` を実行してください。",
+    );
+  }
   describeProxy(process.env).forEach((line) => console.log(line));
   describeTlsEnv(process.env).forEach((line) => console.warn(line));
   const urls = getLocalIpAddresses().map(({ name, address }) => ({
