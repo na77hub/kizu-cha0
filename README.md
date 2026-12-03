@@ -50,6 +50,9 @@ npm run format  # Prettier
     TLS_CERT_FILE=/path/to/fullchain.pem
     PUBLIC_URL=https://www.example.com:50091/
 
+`PUBLIC_URL` を指定した場合は、`TLS_KEY_FILE` と `TLS_CERT_FILE` の両方がないと起動しない。
+起動ログの `TLS certificate:` 以降で、使っている証明書のファイル、発行先、有効期限を確認できる。
+
 `SSL_CERT_FILE` は使わないこと。Node.js が通知の送信先を検証する認証局の指定になり、通知が `unable to get local issuer certificate` で失敗する。
 
 通信を検査するプロキシがある環境で同じエラーが出る場合は、プロキシの認証局の証明書を、起動するシェルの `NODE_EXTRA_CA_CERTS` で指定する(`.env` に書いても効かない)。

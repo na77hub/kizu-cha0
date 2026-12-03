@@ -15,10 +15,16 @@ function readSslFile(path, variableName) {
 }
 
 // protocol が https のときだけ SSL ファイルを読む。
-export function createWebServer({ protocol, files }, app) {
+export function createWebServer({ protocol, files, publicUrl, hasTlsFileSettings }, app) {
   if (protocol === "http") return http.createServer(app);
   if (protocol !== "https") {
     throw new Error(`PROTOCOL は http か https を指定してください: ${protocol}`);
+  }
+  // 公開用の設定で、開発用の自己署名証明書が黙って使われないようにする。
+  if (publicUrl && !hasTlsFileSettings) {
+    throw new Error(
+      "PUBLIC_URL を指定して https で公開する場合は、TLS_KEY_FILE と TLS_CERT_FILE の両方を指定してください。",
+    );
   }
   return https.createServer(
     {

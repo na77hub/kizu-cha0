@@ -19,6 +19,8 @@ export const config = {
   // 利用者がアクセスする URL（例: https://example.com/）。起動ログと QR コードに使う。
   publicUrl: process.env.PUBLIC_URL,
   proxyUrl: process.env.http_proxy,
+  // 証明書と秘密鍵の両方が指定されているか。指定がなければ開発用の ssl_cert/ を使う。
+  hasTlsFileSettings: Boolean(process.env.TLS_KEY_FILE && process.env.TLS_CERT_FILE),
   vapid: {
     subject: process.env.VAPID_SUBJECT,
     publicKey: process.env.VAPID_PUBLIC_KEY,
