@@ -22,6 +22,10 @@ npm run build-client
 # サーバの起動
 npm start
 
+`public/`(ビルド結果)は Git に含まれない。zip で取得した場合や clone した直後は、`.env` を用意してビルドしてから起動する。
+ビルドしていないとサーバは起動せず、ソースがビルド結果より新しい場合は起動時に警告が出る。
+`.env` の `VITE_VAPID_PUBLIC_KEY` を変えた場合は、警告が出なくてもビルドし直す。
+
 # 開発・品質確認
 npm run dev     # Vite の開発サーバ
 npm test        # テスト
@@ -46,9 +50,16 @@ npm run format  # Prettier
 `.env` に追加する。
 
     PROTOCOL=https
-    SSL_KEY_FILE=/path/to/privkey.pem
-    SSL_CERT_FILE=/path/to/fullchain.pem
+    TLS_KEY_FILE=/path/to/privkey.pem
+    TLS_CERT_FILE=/path/to/fullchain.pem
     PUBLIC_URL=https://www.example.com:50091/
+
+`PUBLIC_URL` を指定した場合は、`TLS_KEY_FILE` と `TLS_CERT_FILE` の両方がないと起動しない。
+起動ログの `TLS certificate:` 以降で、使っている証明書のファイル、発行先、有効期限を確認できる。
+
+`SSL_CERT_FILE` は使わないこと。Node.js が通知の送信先を検証する認証局の指定になり、通知が `unable to get local issuer certificate` で失敗する。
+
+通信を検査するプロキシがある環境で同じエラーが出る場合は、プロキシの認証局の証明書を、起動するシェルの `NODE_EXTRA_CA_CERTS` で指定する(`.env` に書いても効かない)。
 
 ## B. リバースプロキシの後ろで動かす
 
